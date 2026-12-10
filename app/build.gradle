@@ -1,5 +1,4 @@
 plugins { id 'com.android.application' version '8.7.3' }
 android { namespace 'com.mocktoggle'; compileSdk 35
- defaultConfig { applicationId 'com.mocktoggle'; minSdk 26; targetSdk 34; versionCode 1; versionName '0.1' }
+ defaultConfig { applicationId 'com.mocktoggle'; minSdk 26; targetSdk 34; versionCode 2; versionName '0.2' }
 }
-dependencies { implementation 'dev.rikka.shizuku:api:13.1.5'; implementation 'dev.rikka.shizuku:provider:13.1.5' }
