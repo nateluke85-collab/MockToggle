@@ -1,4 +1,4 @@
 plugins { id 'com.android.application' version '8.7.3' }
 android { namespace 'com.mocktoggle'; compileSdk 35
- defaultConfig { applicationId 'com.mocktoggle'; minSdk 26; targetSdk 34; versionCode 3; versionName '0.3' }
+ defaultConfig { applicationId 'com.mocktoggle'; minSdk 26; targetSdk 34; versionCode 4; versionName '0.4' }
 }
