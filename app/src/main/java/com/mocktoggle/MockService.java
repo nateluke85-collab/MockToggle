@@ -19,6 +19,13 @@ public class MockService extends AccessibilityService {
  void begin(boolean change){h.removeCallbacksAndMessages(null);phase=1;attempts=0;jumpTried=false;diagnostic="Opening Developer options";toggle=change;desired=-1;Intent i=new Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);try{startActivity(i);h.postDelayed(this::step,700);}catch(Exception e){fail("Developer options unavailable");}}
  public void onAccessibilityEvent(AccessibilityEvent e){}
  AccessibilityNodeInfo find(AccessibilityNodeInfo n,String text){if(n==null)return null;CharSequence t=n.getText();if(t!=null&&t.toString().trim().toLowerCase(Locale.ROOT).contains(text.toLowerCase(Locale.ROOT)))return n;for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo x=find(n.getChild(i),text);if(x!=null)return x;}return null;}
+ AccessibilityNodeInfo exact(AccessibilityNodeInfo n,String text){
+ if(n==null)return null;
+ CharSequence t=n.getText();
+ if(t!=null&&text.equalsIgnoreCase(t.toString().trim())&&n.isVisibleToUser())return n;
+ for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo x=exact(n.getChild(i),text);if(x!=null)return x;}
+ return null;
+ }
  boolean click(AccessibilityNodeInfo n){if(n==null)return false;Rect b=new Rect();n.getBoundsInScreen(b);for(;n!=null;n=n.getParent())if(n.isClickable()&&n.performAction(AccessibilityNodeInfo.ACTION_CLICK))return true;if(b.isEmpty())return false;Path p=new Path();p.moveTo(b.centerX(),b.centerY());return dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,80)).build(),null,null);}
  void swipe(){int w=getResources().getDisplayMetrics().widthPixels, height=getResources().getDisplayMetrics().heightPixels;Path p=new Path();p.moveTo(w/2f,height*.86f);p.lineTo(w/2f,height*.20f);dispatchGesture(new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p,0,180)).build(),null,null);}
  AccessibilityNodeInfo scroll(AccessibilityNodeInfo n){if(n==null)return null;if(n.isScrollable())return n;for(int i=0;i<n.getChildCount();i++){AccessibilityNodeInfo x=scroll(n.getChild(i));if(x!=null)return x;}return null;}
@@ -58,10 +65,13 @@ public class MockService extends AccessibilityService {
  if(click(row)){phase=2;attempts=0;}
  }else if(phase==2){
  diagnostic="Waiting for Select application screen";
- if(find(r,"Select application")!=null){
- AccessibilityNodeInfo target=find(r,desired==1?"ru.gavrikov.mocklocations":"Nothing");
- if(target==null&&desired==1)target=find(r,"Mock Locations");
- if(target!=null&&click(target)){phase=3;attempts=0;jumpTried=false;}
+ AccessibilityNodeInfo off=exact(r,"Nothing");
+ AccessibilityNodeInfo mock=exact(r,"Mock Locations");
+ if(mock==null)mock=exact(r,"ru.gavrikov.mocklocations");
+ // Some Settings builds omit the picker heading. Require both choices instead.
+ if(off!=null&&mock!=null){
+ AccessibilityNodeInfo target=desired==1?mock:off;
+ if(click(target)){phase=3;attempts=0;jumpTried=false;}
  }
  }
  h.postDelayed(this::step,phase==3?650:400);
