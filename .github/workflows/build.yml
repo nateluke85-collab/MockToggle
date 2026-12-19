@@ -1,5 +1,9 @@
-name: Build APK
-on: [push, workflow_dispatch]
+name: Android debug APK
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -12,8 +16,25 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle :app:assembleDebug
+      - name: Verify Android SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk_root="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$sdk_root" >> "$GITHUB_ENV"
+          if [[ ! -f "$sdk_root/platforms/android-35/android.jar" || ! -x "$sdk_root/build-tools/34.0.0/apksigner" ]]; then
+            sdkmanager="$sdk_root/cmdline-tools/latest/bin/sdkmanager"
+            test -x "$sdkmanager"
+            "$sdkmanager" --sdk_root="$sdk_root" "platforms;android-35" "build-tools;34.0.0"
+          fi
+      - name: Build
+        run: gradle --no-daemon :app:assembleDebug
+      - name: Verify APK and prepare download
+        run: |
+          "$ANDROID_HOME/build-tools/34.0.0/apksigner" verify --verbose app/build/outputs/apk/debug/app-debug.apk
+          cp app/build/outputs/apk/debug/app-debug.apk MockToggle-v0.6-blu-debug.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: MockToggle-v0.4
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: MockToggle-v0.6-blu-debug
+          path: MockToggle-v0.6-blu-debug.apk
+          if-no-files-found: error
